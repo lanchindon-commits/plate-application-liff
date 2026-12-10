@@ -67,6 +67,17 @@
     </div>
   </section>
 
+  <!-- 員工：現金單先填金額 -->
+  <section id="pAmt" class="hide">
+    <div class="card">
+      <h2>這台是現金單，請先填應收金額</h2>
+      <div id="aInfo"></div>
+      <label style="display:block;font-size:14px;color:var(--m);margin:14px 0 6px">應收車款（元）</label>
+      <input id="aVal" type="number" inputmode="numeric" placeholder="例如 112800" style="width:100%;font-size:20px;padding:12px;border:1px solid var(--line);border-radius:8px">
+      <div class="hint">填好後會自動存回 Notion 領牌申請的「金額」，再產生送車 QR。</div>
+    </div>
+  </section>
+
   <!-- 車行：簽收內容 -->
   <section id="pView" class="hide">
     <div class="card">
@@ -113,6 +124,7 @@ const HOOKS = {   // Make 情境 7385559 員工端、7385580 車行端、7385564
   staff:   'https://hook.us2.make.com/3jopr5jkwj25qkrqug0578729oxkv3mg',
   dqr:     'https://hook.us2.make.com/3jopr5jkwj25qkrqug0578729oxkv3mg',
   dstatus: 'https://hook.us2.make.com/3jopr5jkwj25qkrqug0578729oxkv3mg',
+  setamt:  'https://hook.us2.make.com/3jopr5jkwj25qkrqug0578729oxkv3mg',
   scan:    'https://hook.us2.make.com/k2awg5uurhicm7s853g56tk03kj2u5dh',
   dsign:   'https://hook.us2.make.com/k2awg5uurhicm7s853g56tk03kj2u5dh',
   payqr:   'https://hook.us2.make.com/gnglp2bxjpvzpglfd1jgjsymnihtwoqg'
@@ -132,7 +144,7 @@ function money(n) { return n || n === 0 ? 'NT$ ' + Number(n).toLocaleString() : 
 function rows(obj) { return Object.entries(obj).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join(''); }
 function loading(on, t) { $('loading').classList.toggle('hide', !on); if (t) $('loadTxt').textContent = t; }
 function showErr(t) { const e = $('err'); e.textContent = t || ''; e.classList.toggle('hide', !t); }
-function show(id) { ['pList','pQr','pView','pPay','pDone'].forEach(x => $(x).classList.toggle('hide', x !== id)); showErr(''); }
+function show(id) { ['pList','pQr','pAmt','pView','pPay','pDone'].forEach(x => $(x).classList.toggle('hide', x !== id)); showErr(''); }
 function bar(main, back) {
   $('bar').classList.toggle('hide', !main && !back);
   $('btnMain').classList.toggle('hide', !main); if (main) $('btnMain').textContent = main;
@@ -184,7 +196,28 @@ function renderList() {
       <div class="s">${esc(c.model)}　${esc(c.color)}</div>
       <div class="s">車主 ${esc(c.owner)}${c.plate ? '　車牌 ' + esc(c.plate) : ''}<span class="tag ${c.pay === '現金' ? 'cash' : ''}">${esc(c.pay || '未填')}</span></div>
     </div>`).join('');
-  [...$('list').children].forEach(el => el.onclick = () => makeQr(S.list[+el.dataset.i]));
+  [...$('list').children].forEach(el => el.onclick = () => pick(S.list[+el.dataset.i]));
+}
+function pick(c) {
+  if (c.pay === '現金' && !(c.amount > 0)) return askAmount(c);
+  makeQr(c);
+}
+function askAmount(c) {
+  S.cur = c; stopTimers(); show('pAmt'); bar('存金額並產生 QR', '回清單');
+  $('aInfo').innerHTML = rows({ '車行': c.shop, '申請編號': c.appNo, '車款': c.model, '車主': c.owner });
+  $('aVal').value = ''; setTimeout(() => $('aVal').focus(), 100);
+  $('btnMain').onclick = async () => {
+    const n = Math.round(Number(String($('aVal').value).replace(/[^0-9.]/g, '')));
+    if (!(n > 0)) return showErr('請輸入正確的金額');
+    loading(true, '儲存金額…');
+    try {
+      const r = await api('setamt', { pageId: c.id, amount: n });
+      if (!r.ok) throw new Error(r.msg || '金額儲存失敗');
+      c.amount = n;
+    } catch (e) { loading(false); return showErr(e.message); }
+    bindStaffMain();
+    await makeQr(c);
+  };
 }
 async function makeQr(c) {
   S.cur = c; loading(true, '產生送車 QR…');
