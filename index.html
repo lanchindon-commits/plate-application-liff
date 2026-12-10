@@ -115,7 +115,7 @@
         <label><input type="radio" name="old" value="無" onchange="$('oldBox').classList.add('hide')"><span>沒有</span></label>
       </div>
       <div id="oldBox" class="hide">
-        <label>舊車車牌號碼 <b>*</b></label>
+        <label>舊車車牌號碼（選填，不知道可空白）</label>
         <input id="fOldPlate" placeholder="例如 ABC-1234" style="text-transform:uppercase" autocapitalize="characters">
       </div>
       <label>備註</label>
@@ -300,7 +300,6 @@ function checkP2() {
   if (!document.querySelector('input[name=pay]:checked')) return '請選客人買車方式';
   const old = document.querySelector('input[name=old]:checked');
   if (!old) return '請選是否有汰舊';
-  if (old.value === '有' && $('fOldPlate').value.replace(/[^A-Za-z0-9]/g, '').length < 4) return '請填舊車車牌號碼';
   return '';
 }
 
@@ -363,7 +362,7 @@ function renderPreview() {
   const rows = [
     ['車行', d.shopName], ['車款', `${d.brand} ${d.modelName}${d.version ? '（' + d.version + '）' : ''}`],
     ['車色', `${d.colorName}　${d.colorCode}`], ['車主', d.owner], ['身分證字號', d.idno],
-    ['電話', d.tel], ['地址', d.addr], ['買車方式', d.pay], ['汰舊', d.old === '有' ? '有（舊車 ' + d.oldPlate + '）' : '無'], ['備註', d.note || '—']
+    ['電話', d.tel], ['地址', d.addr], ['買車方式', d.pay], ['汰舊', d.old === '有' ? (d.oldPlate ? '有（舊車 ' + d.oldPlate + '）' : '有') : '無'], ['備註', d.note || '—']
   ];
   $('preview').innerHTML = rows.map(r => `<div class="row"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('');
   $('tF').src = S.imgF; $('tB').src = S.imgB;
