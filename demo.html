@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>金旺昇 領牌申請（範例）</title>
+
+<style>
+  :root { --g:#06c755; --gd:#05a647; --bg:#f4f5f7; --line:#e3e5e8; --t:#1f2328; --m:#6b7280; --r:#d93025; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif; background:var(--bg); color:var(--t); font-size:16px; }
+  header { background:var(--g); color:#fff; padding:14px 16px; font-weight:700; font-size:18px; position:sticky; top:0; z-index:5; }
+  header small { display:block; font-weight:400; font-size:13px; opacity:.9; margin-top:2px; }
+  .steps { display:flex; gap:4px; padding:10px 16px 0; }
+  .steps span { flex:1; height:4px; border-radius:2px; background:var(--line); }
+  .steps span.on { background:var(--g); }
+  main { padding:12px 16px 110px; }
+  .card { background:#fff; border-radius:12px; padding:16px; margin-bottom:12px; }
+  h2 { font-size:17px; margin:0 0 12px; }
+  label { display:block; font-size:14px; color:var(--m); margin:12px 0 6px; }
+  label b { color:var(--r); font-weight:400; }
+  input, select, textarea { width:100%; font-size:16px; padding:11px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--t); }
+  textarea { min-height:70px; }
+  .radio { display:flex; gap:8px; flex-wrap:wrap; }
+  .radio label { margin:0; flex:1; min-width:30%; text-align:center; border:1px solid var(--line); border-radius:8px; padding:11px 4px; color:var(--t); font-size:15px; }
+  .radio input { display:none; }
+  .radio input:checked + span { color:var(--g); font-weight:700; }
+  .radio label:has(input:checked) { border-color:var(--g); background:#eafaf0; }
+  .colors { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+  .color { border:2px solid var(--line); border-radius:10px; padding:6px; text-align:center; background:#fff; }
+  .color img { width:100%; aspect-ratio:4/3; object-fit:contain; background:#fafafa; border-radius:6px; }
+  .color div { font-size:14px; margin-top:4px; }
+  .color small { color:var(--m); font-size:12px; }
+  .color.on { border-color:var(--g); background:#eafaf0; }
+  .ver { font-size:13px; color:var(--m); margin:14px 0 6px; grid-column:1/-1; }
+  .up { border:2px dashed var(--line); border-radius:10px; padding:14px; text-align:center; color:var(--m); position:relative; }
+  .up img { max-width:100%; border-radius:6px; display:block; margin:0 auto; }
+  .up input { position:absolute; inset:0; opacity:0; }
+  .row { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--line); font-size:15px; gap:12px; }
+  .row span:first-child { color:var(--m); white-space:nowrap; }
+  .row span:last-child { text-align:right; }
+  .thumbs { display:flex; gap:8px; margin-top:10px; }
+  .thumbs img { width:50%; border-radius:6px; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); display:flex; gap:10px; box-shadow:0 -2px 8px rgba(0,0,0,.06); }
+  button { flex:1; font-size:17px; padding:13px; border-radius:10px; border:0; background:var(--g); color:#fff; font-weight:700; }
+  button.sec { background:#eef0f2; color:var(--t); flex:0 0 32%; }
+  button:disabled { opacity:.5; }
+  .msg { padding:12px; border-radius:8px; font-size:15px; margin-top:12px; }
+  .msg.err { background:#fdecea; color:var(--r); }
+  .msg.ok { background:#eafaf0; color:var(--gd); }
+  .big { font-size:22px; font-weight:700; margin:8px 0; }
+  .hint { font-size:13px; color:var(--m); margin-top:6px; }
+  .hide { display:none !important; }
+  #loading { position:fixed; inset:0; background:rgba(255,255,255,.85); display:flex; align-items:center; justify-content:center; flex-direction:column; z-index:20; font-size:15px; color:var(--m); }
+  .spin { width:36px; height:36px; border:4px solid var(--line); border-top-color:var(--g); border-radius:50%; animation:s 1s linear infinite; margin-bottom:10px; }
+  @keyframes s { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<script>
+/* 範例模式：不連 LINE、不送資料 */
+const DEMO = {"models": {"results": [{"id": "m0", "properties": {"車款": {"title": [{"plain_text": "YZF-R15"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 1}}}, {"id": "m1", "properties": {"車款": {"title": [{"plain_text": "MT-15 ABS"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 2}}}, {"id": "m2", "properties": {"車款": {"title": [{"plain_text": "XSR 155"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 3}}}, {"id": "m3", "properties": {"車款": {"title": [{"plain_text": "NMAX ABS"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 4}}}, {"id": "m4", "properties": {"車款": {"title": [{"plain_text": "AUGUR ABS"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 5}}}, {"id": "m5", "properties": {"車款": {"title": [{"plain_text": "CYGNUS XR 150"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 6}}}, {"id": "m6", "properties": {"車款": {"title": [{"plain_text": "FORCE 2.0"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 7}}}, {"id": "m7", "properties": {"車款": {"title": [{"plain_text": "CYGNUS X 125"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 8}}}, {"id": "m8", "properties": {"車款": {"title": [{"plain_text": "RS NEO 125"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 9}}}, {"id": "m9", "properties": {"車款": {"title": [{"plain_text": "Limi 125"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 10}}}, {"id": "m10", "properties": {"車款": {"title": [{"plain_text": "Vinoora 125"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 11}}}, {"id": "m11", "properties": {"車款": {"title": [{"plain_text": "BW'S 125"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 12}}}, {"id": "m12", "properties": {"車款": {"title": [{"plain_text": "AXIS Z 125"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 13}}}, {"id": "m13", "properties": {"車款": {"title": [{"plain_text": "Zii 125"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 14}}}, {"id": "m14", "properties": {"車款": {"title": [{"plain_text": "JOG 125"}]}, "品牌": {"select": {"name": "山葉"}}, "排序": {"number": 15}}}, {"id": "m15", "properties": {"車款": {"title": [{"plain_text": "SUI 125"}]}, "品牌": {"select": {"name": "台鈴"}}, "排序": {"number": 16}}}, {"id": "m16", "properties": {"車款": {"title": [{"plain_text": "Saluto 125"}]}, "品牌": {"select": {"name": "台鈴"}}, "排序": {"number": 17}}}, {"id": "m17", "properties": {"車款": {"title": [{"plain_text": "Swish 125"}]}, "品牌": {"select": {"name": "台鈴"}}, "排序": {"number": 18}}}, {"id": "m18", "properties": {"車款": {"title": [{"plain_text": "NEX 125"}]}, "品牌": {"select": {"name": "台鈴"}}, "排序": {"number": 19}}}]}, "colors": {"results": [{"id": "c0", "properties": {"車款": {"relation": [{"id": "m0"}]}, "版本": {"rich_text": [{"plain_text": "2026"}]}, "官方色名": {"title": [{"plain_text": "競技藍"}]}, "色號": {"rich_text": [{"plain_text": "E13022"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/YZF-R15-2026/E13022_reel01.png"}}}, {"id": "c1", "properties": {"車款": {"relation": [{"id": "m0"}]}, "版本": {"rich_text": [{"plain_text": "2026"}]}, "官方色名": {"title": [{"plain_text": "疾勁黑"}]}, "色號": {"rich_text": [{"plain_text": "E13061"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/YZF-R15-2026/E13061_reel01.png"}}}, {"id": "c2", "properties": {"車款": {"relation": [{"id": "m0"}]}, "版本": {"rich_text": [{"plain_text": "2026"}]}, "官方色名": {"title": [{"plain_text": "極致白"}]}, "色號": {"rich_text": [{"plain_text": "E13121"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/YZF-R15-2026/E13121_reel01.png"}}}, {"id": "c3", "properties": {"車款": {"relation": [{"id": "m0"}]}, "版本": {"rich_text": [{"plain_text": "R15M"}]}, "官方色名": {"title": [{"plain_text": "極鋒銀"}]}, "色號": {"rich_text": [{"plain_text": "E12332"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/YZF-R15-2026/E12332_reel01.png"}}}, {"id": "c4", "properties": {"車款": {"relation": [{"id": "m0"}]}, "版本": {"rich_text": [{"plain_text": "2025"}]}, "官方色名": {"title": [{"plain_text": "競技藍（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E13021"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/YZF-R15-2025/E13021_reel01.png"}}}, {"id": "c5", "properties": {"車款": {"relation": [{"id": "m1"}]}, "版本": {"rich_text": [{"plain_text": "2026"}]}, "官方色名": {"title": [{"plain_text": "冰霜灰"}]}, "色號": {"rich_text": [{"plain_text": "E11BY1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/mt15-2025/E11BY1_reel01.png"}}}, {"id": "c6", "properties": {"車款": {"relation": [{"id": "m1"}]}, "版本": {"rich_text": [{"plain_text": "2026"}]}, "官方色名": {"title": [{"plain_text": "鋼焰黑"}]}, "色號": {"rich_text": [{"plain_text": "E11DZ2"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/mt15-2025/E11DZ2_reel01.png"}}}, {"id": "c7", "properties": {"車款": {"relation": [{"id": "m1"}]}, "版本": {"rich_text": [{"plain_text": "2026"}]}, "官方色名": {"title": [{"plain_text": "標誌藍"}]}, "色號": {"rich_text": [{"plain_text": "E11BQ2"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/mt15-2025/E11BQ2_reel01.png"}}}, {"id": "c8", "properties": {"車款": {"relation": [{"id": "m1"}]}, "版本": {"rich_text": [{"plain_text": "2024"}]}, "官方色名": {"title": [{"plain_text": "淺灰黑（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E11DM1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/mt15-2025/E11DM1_reel01.png"}}}, {"id": "c9", "properties": {"車款": {"relation": [{"id": "m1"}]}, "版本": {"rich_text": [{"plain_text": "2024"}]}, "官方色名": {"title": [{"plain_text": "黑橙黃"}]}, "色號": {"rich_text": [{"plain_text": "E11DZ1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/mt15-2024/E11DZ1_reel01.png"}}}, {"id": "c10", "properties": {"車款": {"relation": [{"id": "m2"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "暗夜黑"}]}, "色號": {"rich_text": [{"plain_text": "I92061"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/XSR155-2026/I92061_reel01.png"}}}, {"id": "c11", "properties": {"車款": {"relation": [{"id": "m2"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "金屬銀"}]}, "色號": {"rich_text": [{"plain_text": "I92071"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/XSR155-2026/I92071_reel01.png"}}}, {"id": "c12", "properties": {"車款": {"relation": [{"id": "m3"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "深棕（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E14602"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/NMAX2025/E14602_reel01.png"}}}, {"id": "c13", "properties": {"車款": {"relation": [{"id": "m3"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "灰（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E14542"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/NMAX2025/E14542_reel01.png"}}}, {"id": "c14", "properties": {"車款": {"relation": [{"id": "m3"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "黑"}]}, "色號": {"rich_text": [{"plain_text": "E14062"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/NMAX2025/E14062_reel01.png"}}}, {"id": "c15", "properties": {"車款": {"relation": [{"id": "m3"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "白"}]}, "色號": {"rich_text": [{"plain_text": "E14052"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/NMAX2025/E14052_reel01.png"}}}, {"id": "c16", "properties": {"車款": {"relation": [{"id": "m4"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "天邃藍（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E09BT1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/AUGUR/E09BT1_reel01.png"}}}, {"id": "c17", "properties": {"車款": {"relation": [{"id": "m4"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "夜幕黑（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E09AE1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/AUGUR/E09AE1_reel01.png"}}}, {"id": "c18", "properties": {"車款": {"relation": [{"id": "m4"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "星辰鈦（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E09542"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/AUGUR/E09542_reel01.png"}}}, {"id": "c19", "properties": {"車款": {"relation": [{"id": "m4"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "曙光白（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E09052"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/AUGUR/E09052_reel01.png"}}}, {"id": "c20", "properties": {"車款": {"relation": [{"id": "m5"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "銳炫鈦灰（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E16541"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_XR/E16541V2_reel01.png"}}}, {"id": "c21", "properties": {"車款": {"relation": [{"id": "m5"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "黑（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E16061"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_XR/E16061_reel01.png"}}}, {"id": "c22", "properties": {"車款": {"relation": [{"id": "m5"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "白藍（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E16171"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_XR/E16171_reel01.png"}}}, {"id": "c23", "properties": {"車款": {"relation": [{"id": "m5"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "競技藍"}]}, "色號": {"rich_text": [{"plain_text": "E16421"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_XR/E16421_reel01.png"}}}, {"id": "c24", "properties": {"車款": {"relation": [{"id": "m5"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "黑（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E15061"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_XR/E16061_reel01.png"}}}, {"id": "c25", "properties": {"車款": {"relation": [{"id": "m5"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "白（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E15051"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_XR/E15051_reel01.png"}}}, {"id": "c26", "properties": {"車款": {"relation": [{"id": "m5"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "烈焰灰（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E15BY1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_XR/E15BY1_reel01.png"}}}, {"id": "c27", "properties": {"車款": {"relation": [{"id": "m6"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "幕灰藍"}]}, "色號": {"rich_text": [{"plain_text": "E10351"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/Force20/E10351_reel01.png"}}}, {"id": "c28", "properties": {"車款": {"relation": [{"id": "m6"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "赤夜黑（消光）"}]}, "色號": {"rich_text": [{"plain_text": "E10DY1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/force20/E10DY1_reel01.png"}}}, {"id": "c29", "properties": {"車款": {"relation": [{"id": "m6"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "冷冽白"}]}, "色號": {"rich_text": [{"plain_text": "E10932"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/force20/E10932_reel01.png"}}}, {"id": "c30", "properties": {"車款": {"relation": [{"id": "m6"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "闇夜黑"}]}, "色號": {"rich_text": [{"plain_text": "E10901"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/force20/E10901_reel01.png"}}}, {"id": "c31", "properties": {"車款": {"relation": [{"id": "m7"}]}, "版本": {"rich_text": [{"plain_text": "TSR 特仕版"}]}, "官方色名": {"title": [{"plain_text": "極鋒銀灰藍"}]}, "色號": {"rich_text": [{"plain_text": "DA7341"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_X/DA7341_reel01.png"}}}, {"id": "c32", "properties": {"車款": {"relation": [{"id": "m7"}]}, "版本": {"rich_text": [{"plain_text": "ABS"}]}, "官方色名": {"title": [{"plain_text": "澀谷青（消光）"}]}, "色號": {"rich_text": [{"plain_text": "DA7381"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_X/DA7381_reel01.png"}}}, {"id": "c33", "properties": {"車款": {"relation": [{"id": "m7"}]}, "版本": {"rich_text": [{"plain_text": "ABS"}]}, "官方色名": {"title": [{"plain_text": "黑"}]}, "色號": {"rich_text": [{"plain_text": "DA7061"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_X/DA7061_reel01.png"}}}, {"id": "c34", "properties": {"車款": {"relation": [{"id": "m7"}]}, "版本": {"rich_text": [{"plain_text": "ABS"}]}, "官方色名": {"title": [{"plain_text": "白"}]}, "色號": {"rich_text": [{"plain_text": "DA7051"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_X/DA7051_reel01.png"}}}, {"id": "c35", "properties": {"車款": {"relation": [{"id": "m7"}]}, "版本": {"rich_text": [{"plain_text": "UBS"}]}, "官方色名": {"title": [{"plain_text": "白"}]}, "色號": {"rich_text": [{"plain_text": "DA8051"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_X/DA8051_reel01.png"}}}, {"id": "c36", "properties": {"車款": {"relation": [{"id": "m7"}]}, "版本": {"rich_text": [{"plain_text": "UBS"}]}, "官方色名": {"title": [{"plain_text": "黑"}]}, "色號": {"rich_text": [{"plain_text": "DA8061"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/CYGNUS_X/DA8061_reel01.png"}}}, {"id": "c37", "properties": {"車款": {"relation": [{"id": "m8"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "澀谷青（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D89EM1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/RSNeo-2026/D89EM1_reel01.png"}}}, {"id": "c38", "properties": {"車款": {"relation": [{"id": "m8"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "夜幕黑（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D89961"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/RSNeo-2026/D89961_reel01.png"}}}, {"id": "c39", "properties": {"車款": {"relation": [{"id": "m8"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "礦石白"}]}, "色號": {"rich_text": [{"plain_text": "D89051"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/RSNeo-2026/D89051_reel01.png"}}}, {"id": "c40", "properties": {"車款": {"relation": [{"id": "m8"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "深藍（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D89441"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/RSNeo/D89441_reel01.png"}}}, {"id": "c41", "properties": {"車款": {"relation": [{"id": "m8"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "深灰深藍（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D89CB3"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/RSNeo/D89CB3_reel01.png"}}}, {"id": "c42", "properties": {"車款": {"relation": [{"id": "m8"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "深灰紅（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D89AG3"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/RSNeo/D89AG3_reel01.png"}}}, {"id": "c43", "properties": {"車款": {"relation": [{"id": "m8"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "白深灰"}]}, "色號": {"rich_text": [{"plain_text": "D89931"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/RSNeo/D89931_reel01.png"}}}, {"id": "c44", "properties": {"車款": {"relation": [{"id": "m9"}]}, "版本": {"rich_text": [{"plain_text": "DELUXE"}]}, "官方色名": {"title": [{"plain_text": "孔雀石"}]}, "色號": {"rich_text": [{"plain_text": "DA1951"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/Limi-2025/DA1951_reel01.png"}}}, {"id": "c45", "properties": {"車款": {"relation": [{"id": "m9"}]}, "版本": {"rich_text": [{"plain_text": "DELUXE"}]}, "官方色名": {"title": [{"plain_text": "銀曜石"}]}, "色號": {"rich_text": [{"plain_text": "DA1231"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/Limi-2025/DA1231_reel01.png"}}}, {"id": "c46", "properties": {"車款": {"relation": [{"id": "m9"}]}, "版本": {"rich_text": [{"plain_text": "Standard"}]}, "官方色名": {"title": [{"plain_text": "金"}]}, "色號": {"rich_text": [{"plain_text": "D84851"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/Limi-2025/D84851_reel01.png"}}}, {"id": "c47", "properties": {"車款": {"relation": [{"id": "m9"}]}, "版本": {"rich_text": [{"plain_text": "Standard"}]}, "官方色名": {"title": [{"plain_text": "深灰（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D84454"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/Limi-2025/D84454_reel01.png"}}}, {"id": "c48", "properties": {"車款": {"relation": [{"id": "m9"}]}, "版本": {"rich_text": [{"plain_text": "Standard"}]}, "官方色名": {"title": [{"plain_text": "白"}]}, "色號": {"rich_text": [{"plain_text": "D84054"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/Limi-2025/D84054_reel01.png"}}}, {"id": "c49", "properties": {"車款": {"relation": [{"id": "m10"}]}, "版本": {"rich_text": [{"plain_text": "Standard"}]}, "官方色名": {"title": [{"plain_text": "德島藍染"}]}, "色號": {"rich_text": [{"plain_text": "DA3021"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/Vinoora-2025/DA3021_reel01.png"}}}, {"id": "c50", "properties": {"車款": {"relation": [{"id": "m10"}]}, "版本": {"rich_text": [{"plain_text": "Standard"}]}, "官方色名": {"title": [{"plain_text": "昭和布丁"}]}, "色號": {"rich_text": [{"plain_text": "DA3051"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/Vinoora-2025/DA3051_reel01.png"}}}, {"id": "c51", "properties": {"車款": {"relation": [{"id": "m10"}]}, "版本": {"rich_text": [{"plain_text": "Standard"}]}, "官方色名": {"title": [{"plain_text": "琥珀焦糖"}]}, "色號": {"rich_text": [{"plain_text": "DA3601"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/Vinoora-2025/DA3601_reel01.png"}}}, {"id": "c52", "properties": {"車款": {"relation": [{"id": "m10"}]}, "版本": {"rich_text": [{"plain_text": "Smart Key"}]}, "官方色名": {"title": [{"plain_text": "千草（消光）"}]}, "色號": {"rich_text": [{"plain_text": "DA2371"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/Vinoora-2025/DA2371_reel01.png"}}}, {"id": "c53", "properties": {"車款": {"relation": [{"id": "m10"}]}, "版本": {"rich_text": [{"plain_text": "Smart Key"}]}, "官方色名": {"title": [{"plain_text": "霧櫻（消光）"}]}, "色號": {"rich_text": [{"plain_text": "DA2131"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/Vinoora-2025/DA2131_reel01.png"}}}, {"id": "c54", "properties": {"車款": {"relation": [{"id": "m10"}]}, "版本": {"rich_text": [{"plain_text": "M"}]}, "官方色名": {"title": [{"plain_text": "釉黑"}]}, "色號": {"rich_text": [{"plain_text": "DA4061"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/Vinoora-2025/DA4061_reel01.png"}}}, {"id": "c55", "properties": {"車款": {"relation": [{"id": "m11"}]}, "版本": {"rich_text": [{"plain_text": "一般"}]}, "官方色名": {"title": [{"plain_text": "堅石棕（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D97592"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/BWS-2026/D97592_reel01.png"}}}, {"id": "c56", "properties": {"車款": {"relation": [{"id": "m11"}]}, "版本": {"rich_text": [{"plain_text": "一般"}]}, "官方色名": {"title": [{"plain_text": "夜幕灰（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D97452"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/BWS-2026/D97452_reel01.png"}}}, {"id": "c57", "properties": {"車款": {"relation": [{"id": "m11"}]}, "版本": {"rich_text": [{"plain_text": "一般"}]}, "官方色名": {"title": [{"plain_text": "草野綠"}]}, "色號": {"rich_text": [{"plain_text": "D97432"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/BWS-2026/D97432_reel01.png"}}}, {"id": "c58", "properties": {"車款": {"relation": [{"id": "m11"}]}, "版本": {"rich_text": [{"plain_text": "一般"}]}, "官方色名": {"title": [{"plain_text": "深灰黑（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D97AE2"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/BWS-2026/D97AE2_reel01.png"}}}, {"id": "c59", "properties": {"車款": {"relation": [{"id": "m11"}]}, "版本": {"rich_text": [{"plain_text": "限量版"}]}, "官方色名": {"title": [{"plain_text": "白黑"}]}, "色號": {"rich_text": [{"plain_text": "D97161"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/BWS-2026/D97161_reel01.png"}}}, {"id": "c60", "properties": {"車款": {"relation": [{"id": "m12"}]}, "版本": {"rich_text": [{"plain_text": "碟煞"}]}, "官方色名": {"title": [{"plain_text": "金深灰"}]}, "色號": {"rich_text": [{"plain_text": "D95EF1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/axis-z-2025/D95EF1_reel01.png"}}}, {"id": "c61", "properties": {"車款": {"relation": [{"id": "m12"}]}, "版本": {"rich_text": [{"plain_text": "碟煞"}]}, "官方色名": {"title": [{"plain_text": "深藍黑（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D95BT1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/axis-z-2025/D95BT1_reel01.png"}}}, {"id": "c62", "properties": {"車款": {"relation": [{"id": "m12"}]}, "版本": {"rich_text": [{"plain_text": "碟煞"}]}, "官方色名": {"title": [{"plain_text": "深灰黑（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D95AE1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/axis-z/D95AE1-v2_reel01.png"}}}, {"id": "c63", "properties": {"車款": {"relation": [{"id": "m12"}]}, "版本": {"rich_text": [{"plain_text": "碟煞"}]}, "官方色名": {"title": [{"plain_text": "白深灰"}]}, "色號": {"rich_text": [{"plain_text": "D95931"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/axis-z/D95931-v2_reel01.png"}}}, {"id": "c64", "properties": {"車款": {"relation": [{"id": "m13"}]}, "版本": {"rich_text": [{"plain_text": "鼓煞"}]}, "官方色名": {"title": [{"plain_text": "金深灰"}]}, "色號": {"rich_text": [{"plain_text": "D96EF1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/axis-z-2025/D96EF1_reel01.png"}}}, {"id": "c65", "properties": {"車款": {"relation": [{"id": "m13"}]}, "版本": {"rich_text": [{"plain_text": "鼓煞"}]}, "官方色名": {"title": [{"plain_text": "深灰黑（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D96AE1"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/axis-z-2025/D96AE1_reel01.png"}}}, {"id": "c66", "properties": {"車款": {"relation": [{"id": "m13"}]}, "版本": {"rich_text": [{"plain_text": "鼓煞"}]}, "官方色名": {"title": [{"plain_text": "白深灰"}]}, "色號": {"rich_text": [{"plain_text": "D96931"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/axis-z/D96931_reel01.png"}}}, {"id": "c67", "properties": {"車款": {"relation": [{"id": "m14"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "紫（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D86251"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/JOG-2026/D86251_reel01.png"}}}, {"id": "c68", "properties": {"車款": {"relation": [{"id": "m14"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "深灰（消光）"}]}, "色號": {"rich_text": [{"plain_text": "D86451"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/JOG-2026/D86451_reel01.png"}}}, {"id": "c69", "properties": {"車款": {"relation": [{"id": "m14"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "白"}]}, "色號": {"rich_text": [{"plain_text": "D86053"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/JOG-2026/D86053_reel01.png"}}}, {"id": "c70", "properties": {"車款": {"relation": [{"id": "m14"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "灰"}]}, "色號": {"rich_text": [{"plain_text": "D86543"}]}, "照片網址": {"url": "https://www.yamaha-motor.com.tw/assets/images/motor/JOG-2026/D86543_reel01.png"}}}, {"id": "c71", "properties": {"車款": {"relation": [{"id": "m15"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "蘇打藍"}]}, "色號": {"rich_text": [{"plain_text": "B61"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/sui_125/b61_angle_04.jpg"}}}, {"id": "c72", "properties": {"車款": {"relation": [{"id": "m15"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "檸檬黃"}]}, "色號": {"rich_text": [{"plain_text": "Y26"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/sui_125/y26_angle_04.jpg"}}}, {"id": "c73", "properties": {"車款": {"relation": [{"id": "m15"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "鈦灰"}]}, "色號": {"rich_text": [{"plain_text": "G27"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/sui_125/g27_angle_04.jpg"}}}, {"id": "c74", "properties": {"車款": {"relation": [{"id": "m15"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "抹茶綠"}]}, "色號": {"rich_text": [{"plain_text": "N37"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/sui_125/n37_angle_04.jpg"}}}, {"id": "c75", "properties": {"車款": {"relation": [{"id": "m15"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "帕瑪森白"}]}, "色號": {"rich_text": [{"plain_text": "W17"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/sui_125/w17_angle_04.jpg"}}}, {"id": "c76", "properties": {"車款": {"relation": [{"id": "m15"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "醋栗黑"}]}, "色號": {"rich_text": [{"plain_text": "YVB"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/sui_125/yvb_angle_04.jpg"}}}, {"id": "c77", "properties": {"車款": {"relation": [{"id": "m16"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "維蘇威黑"}]}, "色號": {"rich_text": [{"plain_text": "K17"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/saluto-125/k17_angle_04.jpg"}}}, {"id": "c78", "properties": {"車款": {"relation": [{"id": "m16"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "蒙地拿紅"}]}, "色號": {"rich_text": [{"plain_text": "R44"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/saluto-125/r44_angle_04.jpg"}}}, {"id": "c79", "properties": {"車款": {"relation": [{"id": "m16"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "卡拉拉白"}]}, "色號": {"rich_text": [{"plain_text": "C11"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/saluto-125/c11_angle_04.jpg"}}}, {"id": "c80", "properties": {"車款": {"relation": [{"id": "m16"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "羅馬灰"}]}, "色號": {"rich_text": [{"plain_text": "G32"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/saluto-125/g32_angle_04.jpg"}}}, {"id": "c81", "properties": {"車款": {"relation": [{"id": "m16"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "白"}]}, "色號": {"rich_text": [{"plain_text": "RB5"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/saluto-125/rb5_angle_04.jpg"}}}, {"id": "c82", "properties": {"車款": {"relation": [{"id": "m16"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "科莫藍"}]}, "色號": {"rich_text": [{"plain_text": "B62"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/saluto-125/b62_angle_04.jpg"}}}, {"id": "c83", "properties": {"車款": {"relation": [{"id": "m17"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "雅痞白"}]}, "色號": {"rich_text": [{"plain_text": "TB9"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/swish-125/tb9_angle_04.jpg"}}}, {"id": "c84", "properties": {"車款": {"relation": [{"id": "m17"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "紳士藍"}]}, "色號": {"rich_text": [{"plain_text": "TC1"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/swish-125/tc1_angle_04.jpg"}}}, {"id": "c85", "properties": {"車款": {"relation": [{"id": "m17"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "亮光黑"}]}, "色號": {"rich_text": [{"plain_text": "YVB"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/swish-125/yvb_angle_04.jpg"}}}, {"id": "c86", "properties": {"車款": {"relation": [{"id": "m18"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "白銀"}]}, "色號": {"rich_text": [{"plain_text": "TB7"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/nex-125_22/tb7_angle_04.jpg"}}}, {"id": "c87", "properties": {"車款": {"relation": [{"id": "m18"}]}, "版本": {"rich_text": [{"plain_text": ""}]}, "官方色名": {"title": [{"plain_text": "黑紅"}]}, "色號": {"rich_text": [{"plain_text": "T75"}]}, "照片網址": {"url": "https://www.suzukimotor.com.tw/images/product/nex-125_22/t75_angle_04.jpg"}}}]}};
+const DEMO_BOUND = new URLSearchParams(location.search).get('bound') === '1';
+window.liff = { init: async()=>{}, isLoggedIn: ()=>true, login: ()=>{}, getIDToken: ()=>'demo', getDecodedIDToken: ()=>({name:'範例'}) };
+const _f = window.fetch;
+window.fetch = async (url, opt) => {
+  const b = JSON.parse(opt.body); await new Promise(r=>setTimeout(r,400));
+  let res;
+  if (b.action==='init') res = Object.assign({bind:{results: DEMO_BOUND ? [{properties:{'車行名稱':{rollup:{array:[{title:[{plain_text:'範例機車行'}]}]}},'車行':{relation:[{id:'shop1'}]}}}] : []}}, DEMO);
+  else if (b.action==='bind') res = {ok:true, shopId:'shop1', shopName: b.shopName};
+  else if (b.action==='submit') res = {ok:true, appNo:'A20261210-001（範例，未送出）'};
+  else res = {ok:true, appNo:'A20261210-001'};
+  return new Response(JSON.stringify(res), {status:200});
+};
+</script>
+<div style="background:#fff3cd;color:#7a5b00;padding:8px 16px;font-size:13px;text-align:center">範例模式：資料不會送出</div>
+<header>金旺昇 領牌申請<small id="hdrShop">車行專用</small></header>
+<div class="steps" id="steps"><span></span><span></span><span></span><span></span></div>
+<main>
+
+  <!-- 第 1 頁：綁定 / 帶入車行 -->
+  <section id="p1" class="hide">
+    <div class="card hide" id="p1Bound">
+      <h2>確認車行</h2>
+      <div class="hint">這個 LINE 帳號綁定的車行是：</div>
+      <div class="big" id="shopName"></div>
+      <div class="hint">不是這家車行？請直接在 LINE 聊天室告訴我們，或打電話給承辦人員。</div>
+    </div>
+    <div class="card hide" id="p1Bind">
+      <h2>第一次使用：綁定車行</h2>
+      <div class="hint">請填寫我們登記的車行名稱與手機，綁定後這個 LINE 帳號送件就會自動帶入車行。</div>
+      <label>車行名稱 <b>*</b></label>
+      <input id="bShop" placeholder="例如：○○機車行" autocomplete="organization">
+      <label>手機 <b>*</b></label>
+      <input id="bPhone" type="tel" inputmode="numeric" placeholder="09xxxxxxxx" maxlength="12">
+      <div id="bMsg"></div>
+    </div>
+  </section>
+
+  <!-- 第 2 頁：車輛與車主資料 -->
+  <section id="p2" class="hide">
+    <div class="card">
+      <h2>選擇車款</h2>
+      <label>品牌 <b>*</b></label>
+      <select id="fBrand"><option value="">請選擇品牌</option></select>
+      <label>車款 <b>*</b></label>
+      <select id="fModel" disabled><option value="">請先選品牌</option></select>
+      <label id="colorLbl" class="hide">車色（點照片選擇）<b>*</b></label>
+      <div class="colors" id="colors"></div>
+    </div>
+    <div class="card">
+      <h2>車主資料</h2>
+      <label>車主姓名 <b>*</b></label>
+      <input id="fOwner">
+      <label>身分證字號 <b>*</b></label>
+      <input id="fIdno" maxlength="10" style="text-transform:uppercase" autocapitalize="characters">
+      <label>車主電話 <b>*</b></label>
+      <input id="fTel" type="tel" inputmode="numeric" maxlength="12">
+      <label>車主地址 <b>*</b></label>
+      <input id="fAddr">
+      <label>客人買車方式 <b>*</b></label>
+      <div class="radio">
+        <label><input type="radio" name="pay" value="線上分期"><span>線上分期</span></label>
+        <label><input type="radio" name="pay" value="現金"><span>現金</span></label>
+        <label><input type="radio" name="pay" value="實體分期表"><span>實體分期表</span></label>
+      </div>
+      <label>備註</label>
+      <textarea id="fNote" placeholder="特殊需求（選填）"></textarea>
+    </div>
+  </section>
+
+  <!-- 第 3 頁：上傳證件 -->
+  <section id="p3" class="hide">
+    <div class="card">
+      <h2>上傳車主身分證</h2>
+      <div class="hint">請拍清楚、四角完整、不要反光。</div>
+      <label>身分證正面 <b>*</b></label>
+      <div class="up" id="upF"><span>點這裡拍照或選照片</span><input type="file" accept="image/*" id="fileF"></div>
+      <label>身分證反面 <b>*</b></label>
+      <div class="up" id="upB"><span>點這裡拍照或選照片</span><input type="file" accept="image/*" id="fileB"></div>
+    </div>
+  </section>
+
+  <!-- 第 4 頁：預覽送出 -->
+  <section id="p4" class="hide">
+    <div class="card">
+      <h2>請確認資料</h2>
+      <div id="preview"></div>
+      <div class="thumbs"><img id="tF"><img id="tB"></div>
+      <div class="hint">送出後 LINE 會收到確認卡，請在卡片上按「確認無誤」，我們才會開始辦理。資料有錯只能刪單重填。</div>
+    </div>
+  </section>
+
+  <!-- 完成 / 確認 / 刪單 結果頁 -->
+  <section id="pDone" class="hide">
+    <div class="card" style="text-align:center">
+      <div style="font-size:48px" id="doneIcon">✅</div>
+      <div class="big" id="doneTitle"></div>
+      <div class="hint" id="doneText"></div>
+    </div>
+  </section>
+
+  <div id="err" class="msg err hide"></div>
+</main>
+
+<div class="bar" id="bar">
+  <button class="sec hide" id="btnBack">上一步</button>
+  <button id="btnNext">下一步</button>
+</div>
+<div id="loading"><div class="spin"></div><div id="loadTxt">載入中…</div></div>
+
+<script>
+/* ====== 設定（上線前要填） ====== */
+const LIFF_ID   = '2013101106-fRwxMDIa';            // LINE Developers 建好 LIFF 後貼上，例如 2009xxxxxx-AbCdEfGh
+const MAKE_HOOK = 'https://hook.us2.make.com/ru77s1hog0mb9le66sev4i1vhwcuozgs';   // Make 情境「車行 LIFF 總入口」的 Webhook 網址
+
+/* ====== 狀態 ====== */
+const S = { page:1, idToken:'', name:'', shop:null, models:[], colors:[], color:null, imgF:'', imgB:'' };
+const $ = id => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+
+function loading(on, txt) { $('loading').classList.toggle('hide', !on); if (txt) $('loadTxt').textContent = txt; }
+function showErr(t) { const e = $('err'); e.textContent = t || ''; e.classList.toggle('hide', !t); if (t) e.scrollIntoView({behavior:'smooth'}); }
+function plain(arr) { return (arr || []).map(x => x.plain_text || '').join(''); }
+
+async function api(action, data) {
+  const res = await fetch(MAKE_HOOK, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(Object.assign({ action, idToken:S.idToken }, data || {}))
+  });
+  const txt = await res.text();
+  let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  if (!res.ok) throw new Error((j && j.msg) || ('系統忙碌中（' + res.status + '），請稍後再試'));
+  if (!j) throw new Error('系統沒有回應，請稍後再試');
+  return j;
+}
+
+/* ====== 解析 Make 回傳的 Notion 資料 ====== */
+function parseInit(r) {
+  const b = (r.bind && r.bind.results || [])[0];
+  if (b) {
+    const roll = b.properties['車行名稱'] && b.properties['車行名稱'].rollup;
+    const name = roll && roll.array ? roll.array.map(x => plain(x.title)).join('、') : '';
+    const rel = b.properties['車行'] && b.properties['車行'].relation || [];
+    S.shop = rel.length ? { id: rel[0].id, name } : null;
+  }
+  S.models = (r.models && r.models.results || []).map(p => ({
+    id: p.id,
+    name: plain(p.properties['車款'].title),
+    brand: p.properties['品牌'].select ? p.properties['品牌'].select.name : '',
+    order: p.properties['排序'].number || 99
+  })).sort((a, b) => a.order - b.order);
+  S.colors = (r.colors && r.colors.results || []).map(p => ({
+    id: p.id,
+    model: (p.properties['車款'].relation[0] || {}).id,
+    version: plain(p.properties['版本'].rich_text),
+    name: plain(p.properties['官方色名'].title),
+    code: plain(p.properties['色號'].rich_text),
+    photo: p.properties['照片網址'].url || ''
+  }));
+}
+
+/* ====== 頁面切換 ====== */
+function go(n) {
+  S.page = n; showErr('');
+  ['p1','p2','p3','p4','pDone'].forEach(id => $(id).classList.add('hide'));
+  $(n === 'done' ? 'pDone' : 'p' + n).classList.remove('hide');
+  [...$('steps').children].forEach((s, i) => s.classList.toggle('on', typeof n === 'number' && i < n));
+  $('steps').classList.toggle('hide', n === 'done');
+  $('bar').classList.toggle('hide', n === 'done');
+  $('btnBack').classList.toggle('hide', !(n > 1));
+  $('btnNext').textContent = n === 4 ? '送出申請' : (n === 1 && !S.shop ? '綁定並下一步' : '下一步');
+  if (n === 4) renderPreview();
+  window.scrollTo(0, 0);
+}
+function done(icon, title, text) {
+  $('doneIcon').textContent = icon; $('doneTitle').textContent = title; $('doneText').textContent = text; go('done');
+}
+
+/* ====== 第 1 頁 ====== */
+function renderP1() {
+  $('p1Bound').classList.toggle('hide', !S.shop);
+  $('p1Bind').classList.toggle('hide', !!S.shop);
+  if (S.shop) { $('shopName').textContent = S.shop.name; $('hdrShop').textContent = S.shop.name; }
+  go(1);
+}
+async function doBind() {
+  const shopName = clean($('bShop').value);
+  const phone = $('bPhone').value.replace(/\D/g, '');
+  if (!shopName) return showErr('請填車行名稱');
+  if (!/^09\d{8}$/.test(phone)) return showErr('手機格式不對，請填 09 開頭 10 碼');
+  loading(true, '綁定中…');
+  try {
+    const r = await api('bind', { shopName, phone, displayName:clean(S.name) });
+    if (!r.ok) throw new Error(r.msg || '查不到這家車行，請確認店名與手機，或聯絡我們');
+    S.shop = { id:r.shopId, name:r.shopName };
+    $('hdrShop').textContent = r.shopName;
+    go(2);
+  } catch (e) { showErr(e.message); }
+  loading(false);
+}
+
+/* ====== 第 2 頁：品牌 → 車款 → 車色照片 ====== */
+function fillBrands() {
+  const brands = [...new Set(S.models.map(m => m.brand))];
+  $('fBrand').innerHTML = '<option value="">請選擇品牌</option>' + brands.map(b => `<option>${b}</option>`).join('');
+}
+$('fBrand').onchange = () => {
+  const b = $('fBrand').value;
+  const ms = S.models.filter(m => m.brand === b);
+  $('fModel').disabled = !b;
+  $('fModel').innerHTML = '<option value="">請選擇車款</option>' + ms.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+  S.color = null; $('colors').innerHTML = ''; $('colorLbl').classList.add('hide');
+};
+$('fModel').onchange = () => {
+  const mid = $('fModel').value;
+  S.color = null;
+  const cs = S.colors.filter(c => c.model === mid);
+  const groups = {};
+  cs.forEach(c => { (groups[c.version || ''] = groups[c.version || ''] || []).push(c); });
+  const keys = Object.keys(groups);
+  let html = '';
+  keys.forEach(v => {
+    if (keys.length > 1 || v) html += `<div class="ver">${v || '一般'}</div>`;
+    html += groups[v].map(c => `<div class="color" data-id="${c.id}"><img loading="lazy" src="${c.photo}" alt="" onerror="this.style.visibility='hidden'"><div>${c.name}</div><small>${c.code}</small></div>`).join('');
+  });
+  $('colors').innerHTML = html;
+  $('colorLbl').classList.toggle('hide', !mid);
+  [...$('colors').querySelectorAll('.color')].forEach(el => el.onclick = () => {
+    $('colors').querySelectorAll('.color').forEach(x => x.classList.remove('on'));
+    el.classList.add('on');
+    S.color = S.colors.find(c => c.id === el.dataset.id);
+  });
+};
+function checkP2() {
+  if (!$('fModel').value) return '請選擇車款';
+  if (!S.color) return '請點照片選擇車色';
+  if (!$('fOwner').value.trim()) return '請填車主姓名';
+  const idno = $('fIdno').value.trim().toUpperCase();
+  if (!/^[A-Z][12890]\d{8}$/.test(idno)) return '身分證字號格式不對';
+  if (!/^0\d{8,9}$/.test($('fTel').value.replace(/\D/g, ''))) return '車主電話格式不對';
+  if (!$('fAddr').value.trim()) return '請填車主地址';
+  if (!document.querySelector('input[name=pay]:checked')) return '請選客人買車方式';
+  return '';
+}
+
+/* ====== 第 3 頁：照片壓縮（長邊 1600px） ====== */
+function compress(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => reject(new Error('照片讀取失敗，請重拍'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+function bindUpload(inputId, boxId, key) {
+  $(inputId).onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    loading(true, '處理照片…');
+    try {
+      const url = await compress(f);
+      S[key] = url;
+      const box = $(boxId);
+      box.querySelector('span').innerHTML = `<img src="${url}"><div class="hint">點照片可重拍</div>`;
+    } catch (err) { showErr(err.message); }
+    loading(false);
+  };
+}
+bindUpload('fileF', 'upF', 'imgF');
+bindUpload('fileB', 'upB', 'imgB');
+
+/* ====== 第 4 頁：預覽與送出 ====== */
+// 去掉會弄壞 Make 裡 JSON 的字元（雙引號、反斜線、換行）
+function clean(s) { return String(s || '').replace(/["\\]/g, '').replace(/[\r\n\t]+/g, ' ').trim(); }
+function formData() {
+  const m = S.models.find(x => x.id === $('fModel').value) || {};
+  const d = {
+    shopId: S.shop.id, shopName: S.shop.name,
+    brand: m.brand, modelId: m.id, modelName: m.name,
+    colorId: S.color.id, colorName: S.color.name, colorCode: S.color.code, version: S.color.version,
+    owner: $('fOwner').value.trim(),
+    idno: $('fIdno').value.trim().toUpperCase(),
+    tel: $('fTel').value.replace(/\D/g, ''),
+    addr: $('fAddr').value.trim(),
+    pay: document.querySelector('input[name=pay]:checked').value,
+    note: $('fNote').value.trim()
+  };
+  Object.keys(d).forEach(k => d[k] = clean(d[k]));
+  return d;
+}
+function esc(s) { return String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function renderPreview() {
+  const d = formData();
+  const rows = [
+    ['車行', d.shopName], ['車款', `${d.brand} ${d.modelName}${d.version ? '（' + d.version + '）' : ''}`],
+    ['車色', `${d.colorName}　${d.colorCode}`], ['車主', d.owner], ['身分證字號', d.idno],
+    ['電話', d.tel], ['地址', d.addr], ['買車方式', d.pay], ['備註', d.note || '—']
+  ];
+  $('preview').innerHTML = rows.map(r => `<div class="row"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('');
+  $('tF').src = S.imgF; $('tB').src = S.imgB;
+}
+async function submit() {
+  const d = formData();
+  d.imgFront = S.imgF.split(',')[1];
+  d.imgBack = S.imgB.split(',')[1];
+  loading(true, '送出中，請勿關閉…');
+  $('btnNext').disabled = true;
+  try {
+    const r = await api('submit', d);
+    if (!r.ok) throw new Error(r.msg || '送出失敗，請再試一次');
+    done('📨', '已送出 ' + (r.appNo || ''), '請回 LINE 聊天室查看確認卡，資料正確請按「確認無誤」。');
+  } catch (e) { showErr(e.message); $('btnNext').disabled = false; }
+  loading(false);
+}
+
+/* ====== 按鈕 ====== */
+$('btnNext').onclick = () => {
+  showErr('');
+  if (S.page === 1) return S.shop ? go(2) : doBind();
+  if (S.page === 2) { const e = checkP2(); return e ? showErr(e) : go(3); }
+  if (S.page === 3) { if (!S.imgF || !S.imgB) return showErr('請上傳身分證正反面'); return go(4); }
+  if (S.page === 4) return submit();
+};
+$('btnBack').onclick = () => go(S.page - 1);
+
+/* ====== 卡片按鈕進來：確認無誤 / 刪單 ====== */
+async function handleAct(act, pid) {
+  loading(true, act === 'confirm' ? '確認中…' : '刪單中…');
+  try {
+    const r = await api(act, { pageId: pid });
+    if (!r.ok) throw new Error(r.msg || '處理失敗');
+    if (act === 'confirm') done('✅', '已確認 ' + (r.appNo || ''), '我們開始審核證件，有問題會在 LINE 通知您。');
+    else done('🗑️', '已刪除 ' + (r.appNo || ''), '如需重新申請，請從選單再開一次領牌申請。');
+  } catch (e) { done('⚠️', '無法處理', e.message); }
+  loading(false);
+}
+
+/* ====== 啟動 ====== */
+(async function init() {
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    S.idToken = liff.getIDToken();
+    const prof = liff.getDecodedIDToken() || {};
+    S.name = prof.name || '';
+    const act = qs.get('act'), pid = qs.get('pid');
+    if ((act === 'confirm' || act === 'cancel') && pid) { await handleAct(act, pid); return; }
+    const r = await api('init');
+    parseInit(r);
+    fillBrands();
+    renderP1();
+  } catch (e) {
+    done('⚠️', '無法開啟表單', (e && e.message) || '請從 LINE 重新開啟');
+  }
+  loading(false);
+})();
+</script>
+</body>
+</html>
