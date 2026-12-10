@@ -84,7 +84,7 @@
       <img class="hero hide" id="vPhoto">
       <h2 style="margin-top:12px" id="vTitle">送車簽收</h2>
       <div id="vInfo"></div>
-      <div class="hint">按「確認簽收」表示車已交到貴車行，系統會留下簽收紀錄並傳 LINE 確認卡給您。</div>
+      <div class="hint" id="vHint">按「確認簽收」表示車已交到貴車行，系統會留下簽收紀錄並傳 LINE 確認卡給您。</div>
     </div>
   </section>
 
@@ -95,6 +95,15 @@
       <div id="pInfo"></div>
       <div class="qr" id="pBox"></div>
       <div class="hint" style="text-align:center">我方人員到店收款時，請出示這個 QR 讓他掃描簽收。<br>收款完成後這張 QR 就會失效。</div>
+    </div>
+  </section>
+
+  <!-- 車行：選收款日期 -->
+  <section id="pDate" class="hide">
+    <div class="card">
+      <h2>請選我方到店收款的日期</h2>
+      <div class="hint" style="margin:0 0 12px">我方會在您選的那天<b>下午</b>到店收款（週日不收款）。</div>
+      <div id="dList"></div>
     </div>
   </section>
 
@@ -120,14 +129,17 @@
 <script>
 /* ====== 設定 ====== */
 const LIFF_ID   = '2013101106-fRwxMDIa';
-const HOOKS = {   // Make 情境 7385559 員工端、7385580 車行端、7385564 叫出收款 QR
+const HOOKS = {   // Make 情境 7385559 員工端、7385580 車行端、7385564 叫出收款 QR、7386461 收款簽收＋選日期
   staff:   'https://hook.us2.make.com/3jopr5jkwj25qkrqug0578729oxkv3mg',
   dqr:     'https://hook.us2.make.com/3jopr5jkwj25qkrqug0578729oxkv3mg',
   dstatus: 'https://hook.us2.make.com/3jopr5jkwj25qkrqug0578729oxkv3mg',
   setamt:  'https://hook.us2.make.com/3jopr5jkwj25qkrqug0578729oxkv3mg',
   scan:    'https://hook.us2.make.com/k2awg5uurhicm7s853g56tk03kj2u5dh',
   dsign:   'https://hook.us2.make.com/k2awg5uurhicm7s853g56tk03kj2u5dh',
-  payqr:   'https://hook.us2.make.com/gnglp2bxjpvzpglfd1jgjsymnihtwoqg'
+  payqr:   'https://hook.us2.make.com/gnglp2bxjpvzpglfd1jgjsymnihtwoqg',
+  pscan:   'https://hook.us2.make.com/sne2ptnz4irt65tgc9kvwrnhot2rhpf4',   // 收款情境 7386461
+  psign:   'https://hook.us2.make.com/sne2ptnz4irt65tgc9kvwrnhot2rhpf4',
+  pdate:   'https://hook.us2.make.com/sne2ptnz4irt65tgc9kvwrnhot2rhpf4'
 };
 const SIGN_URL  = 'https://liff.line.me/' + LIFF_ID + '/sign.html?t=';   // QR 裡放的網址，只帶一次性 token
 
@@ -144,7 +156,7 @@ function money(n) { return n || n === 0 ? 'NT$ ' + Number(n).toLocaleString() : 
 function rows(obj) { return Object.entries(obj).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join(''); }
 function loading(on, t) { $('loading').classList.toggle('hide', !on); if (t) $('loadTxt').textContent = t; }
 function showErr(t) { const e = $('err'); e.textContent = t || ''; e.classList.toggle('hide', !t); }
-function show(id) { ['pList','pQr','pAmt','pView','pPay','pDone'].forEach(x => $(x).classList.toggle('hide', x !== id)); showErr(''); }
+function show(id) { ['pList','pQr','pAmt','pView','pPay','pDate','pDone'].forEach(x => $(x).classList.toggle('hide', x !== id)); showErr(''); }
 function bar(main, back) {
   $('bar').classList.toggle('hide', !main && !back);
   $('btnMain').classList.toggle('hide', !main); if (main) $('btnMain').textContent = main;
@@ -260,8 +272,9 @@ async function scan(token) {
   S.token = token; loading(true, '讀取簽收單…');
   const r = await api('scan', { token });
   loading(false);
-  if (!r.ok) return done(r.kind === 'P' ? 'ℹ️' : '⚠️', r.title || '無法簽收', r.msg || '');
-  show('pView'); bar('確認簽收', null);
+  if (r.kind === 'P') return payScan(token);
+  if (!r.ok) return done('⚠️', r.title || '無法簽收', r.msg || '');
+  show('pView'); $('vHint').textContent = '按「確認簽收」表示車已交到貴車行，系統會留下簽收紀錄並傳 LINE 確認卡給您。'; bar('確認簽收', null);
   if (r.photo) { $('vPhoto').src = r.photo; $('vPhoto').classList.remove('hide'); }
   $('vTitle').textContent = '送車簽收 ' + (r.signNo || '');
   $('vInfo').innerHTML = rows({ '車行': r.shop, '申請編號': r.appNo, '車款': r.model, '車色': r.color, '車主': r.owner, '車牌': r.plate, '送車人員': r.staff });
@@ -274,6 +287,52 @@ async function scan(token) {
     } catch (e) { showErr(e.message); $('btnMain').disabled = false; }
     loading(false);
   };
+}
+
+/* ====== 收款人員：掃車行的收款 QR ====== */
+async function payScan(token) {
+  $('hdr').classList.add('staff'); $('hdr').firstChild.textContent = '金旺昇 收款';
+  loading(true, '讀取收款單…');
+  const r = await api('pscan', { token });
+  loading(false);
+  if (!r.ok) return done('⚠️', r.title || '無法收款簽收', r.msg || '');
+  show('pView'); bar('確認已收款', null);
+  if (r.photo) { $('vPhoto').src = r.photo; $('vPhoto').classList.remove('hide'); }
+  $('vTitle').textContent = '收款簽收 ' + (r.signNo || '');
+  $('vInfo').innerHTML = rows({ '車行': r.shop, '申請編號': r.appNo, '車款': r.model, '車色': r.color, '車主': r.owner, '車牌': r.plate, '應收金額': money(r.amount), '收款人員': r.staff });
+  $('vHint').innerHTML = '點清現金、金額正確後再按「確認已收款」。按下後這台車結案，並傳 LINE 收款確認給車行。';
+  $('btnMain').onclick = async () => {
+    $('btnMain').disabled = true; loading(true, '收款簽收中…');
+    try {
+      const s = await api('psign', { token });
+      if (!s.ok) throw new Error(s.msg || '收款簽收失敗');
+      done('✅', '收款完成', (s.appNo || r.appNo || '') + '　' + money(s.amount || r.amount) + '\n這台車已結案，收款確認已傳給車行。');
+    } catch (e) { showErr(e.message); $('btnMain').disabled = false; }
+    loading(false);
+  };
+}
+
+/* ====== 車行：選收款日期（收款提醒卡的按鈕） ====== */
+function pickDate(pid) {
+  show('pDate'); bar(null, null);
+  const W = '日一二三四五六', days = [];
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  while (days.length < 6) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() === 0) continue;
+    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    days.push({ iso, label: (d.getMonth() + 1) + '/' + d.getDate() + '（' + W[d.getDay()] + '）下午' });
+  }
+  $('dList').innerHTML = days.map((x, i) => `<button class="${i ? 'sec' : ''}" style="display:block;width:100%;margin-bottom:10px;flex:none" data-d="${x.iso}">${x.label}</button>`).join('');
+  [...$('dList').children].forEach(b => b.onclick = async () => {
+    loading(true, '送出中…');
+    try {
+      const r = await api('pdate', { pageId: pid, date: b.dataset.d });
+      if (!r.ok) throw new Error(r.msg || '無法預約');
+      done('✅', '已預約 ' + b.textContent, [r.appNo, r.model, r.owner].filter(Boolean).join('　') + '\n我方會在這天下午到店收款，屆時請出示收款 QR。');
+    } catch (e) { showErr(e.message); }
+    loading(false);
+  });
 }
 
 /* ====== 車行：叫出收款 QR ====== */
@@ -302,6 +361,7 @@ function bindStaffMain() { $('btnMain').onclick = () => S.cur && makeQr(S.cur); 
     const t = qs.get('t'), act = qs.get('act');
     if (t) await scan(t);
     else if (act === 'payqr' && qs.get('pid')) await payQr(qs.get('pid'));
+    else if (act === 'pdate' && qs.get('pid')) pickDate(qs.get('pid'));
     else { bindStaffMain(); await staffList(); }
   } catch (e) {
     done('⚠️', '無法開啟', (e && e.message) || '請從 LINE 重新開啟');
