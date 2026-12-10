@@ -71,10 +71,12 @@
     </div>
     <div class="card hide" id="p1Bind">
       <h2>第一次使用：綁定車行</h2>
-      <div class="hint">請填寫我們登記的車行名稱與手機，綁定後這個 LINE 帳號送件就會自動帶入車行。</div>
+      <div class="hint">請填寫我們登記的車行名稱與店內市話，綁定後這個 LINE 帳號送件就會自動帶入車行。</div>
       <label>車行名稱 <b>*</b></label>
       <input id="bShop" placeholder="例如：○○機車行" autocomplete="organization">
-      <label>手機 <b>*</b></label>
+      <label>店內市話 <b>*</b></label>
+      <input id="bTel" type="tel" inputmode="numeric" placeholder="例如：02-2906-6413" maxlength="14">
+      <label>手機（選填）</label>
       <input id="bPhone" type="tel" inputmode="numeric" placeholder="09xxxxxxxx" maxlength="12">
       <div id="bMsg"></div>
     </div>
@@ -228,14 +230,17 @@ function renderP1() {
   go(1);
 }
 async function doBind() {
-  const shopName = clean($('bShop').value);
+  const shopName = clean($('bShop').value).replace(/\s/g,'').replace(/(機車行|車業有限公司|車業行|車業|車行|有限公司|企業社|商行|公司)$/,'') || clean($('bShop').value);
+  let tel = $('bTel').value.replace(/\D/g, '');
+  if (/^\d{8}$/.test(tel)) tel = '02' + tel;
   const phone = $('bPhone').value.replace(/\D/g, '');
   if (!shopName) return showErr('請填車行名稱');
-  if (!/^09\d{8}$/.test(phone)) return showErr('手機格式不對，請填 09 開頭 10 碼');
+  if (!/^0[2-8]\d{7,8}$/.test(tel)) return showErr('店內市話格式不對，請填含區碼的市話，例如 02-2906-6413');
+  if (phone && !/^09\d{8}$/.test(phone)) return showErr('手機格式不對，請填 09 開頭 10 碼，或留空');
   loading(true, '綁定中…');
   try {
-    const r = await api('bind', { shopName, phone, displayName:clean(S.name) });
-    if (!r.ok) throw new Error(r.msg || '查不到這家車行，請確認店名與手機，或聯絡我們');
+    const r = await api('bind', { shopName, tel, phone, phoneJ: phone ? '"'+phone+'"' : 'null', displayName:clean(S.name) });
+    if (!r.ok) throw new Error(r.msg || '查不到這家車行，請確認店名與店內市話，或聯絡我們');
     S.shop = { id:r.shopId, name:r.shopName };
     $('hdrShop').textContent = r.shopName;
     go(2);
