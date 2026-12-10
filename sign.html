@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>金旺昇 簽收</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  :root { --g:#06c755; --gd:#05a647; --bg:#f4f5f7; --line:#e3e5e8; --t:#1f2328; --m:#6b7280; --r:#d93025; --b:#2563eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif; background:var(--bg); color:var(--t); font-size:16px; }
+  header { background:var(--g); color:#fff; padding:14px 16px; font-weight:700; font-size:18px; position:sticky; top:0; z-index:5; }
+  header.staff { background:var(--b); }
+  header small { display:block; font-weight:400; font-size:13px; opacity:.9; margin-top:2px; }
+  main { padding:12px 16px 110px; }
+  .card { background:#fff; border-radius:12px; padding:16px; margin-bottom:12px; }
+  h2 { font-size:17px; margin:0 0 12px; }
+  .row { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--line); font-size:15px; gap:12px; }
+  .row span:first-child { color:var(--m); white-space:nowrap; }
+  .row span:last-child { text-align:right; }
+  .item { background:#fff; border-radius:12px; padding:14px 16px; margin-bottom:10px; border:2px solid transparent; }
+  .item:active { border-color:var(--b); }
+  .item .t { display:flex; justify-content:space-between; font-weight:700; }
+  .item .t small { font-weight:400; color:var(--m); }
+  .item .s { color:var(--m); font-size:14px; margin-top:4px; }
+  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:10px; background:#eef0f2; color:var(--t); margin-left:6px; }
+  .tag.cash { background:#eafaf0; color:var(--gd); }
+  .hero { width:100%; aspect-ratio:4/3; object-fit:contain; background:#fafafa; border-radius:8px; }
+  .qr { display:flex; justify-content:center; padding:8px 0; }
+  .qr img, .qr svg { width:78vw; max-width:340px; height:auto; image-rendering:pixelated; }
+  .count { text-align:center; font-size:28px; font-weight:700; letter-spacing:1px; }
+  .count.low { color:var(--r); }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); display:flex; gap:10px; box-shadow:0 -2px 8px rgba(0,0,0,.06); }
+  button { flex:1; font-size:17px; padding:13px; border-radius:10px; border:0; background:var(--g); color:#fff; font-weight:700; }
+  button.blue { background:var(--b); }
+  button.sec { background:#eef0f2; color:var(--t); flex:0 0 32%; }
+  button:disabled { opacity:.5; }
+  .msg { padding:12px; border-radius:8px; font-size:15px; margin-top:12px; }
+  .msg.err { background:#fdecea; color:var(--r); }
+  .big { font-size:22px; font-weight:700; margin:8px 0; }
+  .hint { font-size:13px; color:var(--m); margin-top:6px; line-height:1.5; }
+  .uid { font-family:monospace; font-size:13px; background:#f4f5f7; padding:10px; border-radius:6px; word-break:break-all; user-select:all; margin-top:8px; }
+  .hide { display:none !important; }
+  #loading { position:fixed; inset:0; background:rgba(255,255,255,.85); display:flex; align-items:center; justify-content:center; flex-direction:column; z-index:20; font-size:15px; color:var(--m); }
+  .spin { width:36px; height:36px; border:4px solid var(--line); border-top-color:var(--g); border-radius:50%; animation:s 1s linear infinite; margin-bottom:10px; }
+  @keyframes s { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<header id="hdr">金旺昇 簽收<small id="hdrSub"></small></header>
+<main>
+  <!-- 員工：已領牌清單 -->
+  <section id="pList" class="hide">
+    <div class="hint" style="margin:0 0 10px">點選要送的車，畫面會出現送車 QR，讓車行用 LINE 掃描簽收。</div>
+    <div id="list"></div>
+  </section>
+
+  <!-- 員工：送車 QR -->
+  <section id="pQr" class="hide">
+    <div class="card">
+      <h2 id="qrTitle">送車簽收 QR</h2>
+      <div id="qrInfo"></div>
+      <div class="qr" id="qrBox"></div>
+      <div class="count" id="qrCount">10:00</div>
+      <div class="hint" style="text-align:center">請車行用 <b>已綁定的 LINE</b> 掃描（LINE 主頁右上角掃描圖示）。<br>10 分鐘內有效，簽收後這裡會自動顯示。</div>
+    </div>
+  </section>
+
+  <!-- 車行：簽收內容 -->
+  <section id="pView" class="hide">
+    <div class="card">
+      <img class="hero hide" id="vPhoto">
+      <h2 style="margin-top:12px" id="vTitle">送車簽收</h2>
+      <div id="vInfo"></div>
+      <div class="hint">按「確認簽收」表示車已交到貴車行，系統會留下簽收紀錄並傳 LINE 確認卡給您。</div>
+    </div>
+  </section>
+
+  <!-- 車行：收款 QR -->
+  <section id="pPay" class="hide">
+    <div class="card">
+      <h2>收款 QR</h2>
+      <div id="pInfo"></div>
+      <div class="qr" id="pBox"></div>
+      <div class="hint" style="text-align:center">我方人員到店收款時，請出示這個 QR 讓他掃描簽收。<br>收款完成後這張 QR 就會失效。</div>
+    </div>
+  </section>
+
+  <!-- 結果頁 -->
+  <section id="pDone" class="hide">
+    <div class="card" style="text-align:center">
+      <div style="font-size:48px" id="doneIcon">✅</div>
+      <div class="big" id="doneTitle"></div>
+      <div class="hint" id="doneText"></div>
+      <div class="uid hide" id="doneUid"></div>
+    </div>
+  </section>
+
+  <div id="err" class="msg err hide"></div>
+</main>
+
+<div class="bar hide" id="bar">
+  <button class="sec hide" id="btnBack">返回</button>
+  <button id="btnMain">確認簽收</button>
+</div>
+<div id="loading"><div class="spin"></div><div id="loadTxt">載入中…</div></div>
+
+<script>
+/* ====== 設定 ====== */
+const LIFF_ID   = '2013101106-fRwxMDIa';
+const HOOKS = {   // Make 情境 7385559 員工端、7385580 車行端、7385564 叫出收款 QR
+  staff:   'https://hook.us2.make.com/3jopr5jkwj25qkrqug0578729oxkv3mg',
+  dqr:     'https://hook.us2.make.com/3jopr5jkwj25qkrqug0578729oxkv3mg',
+  dstatus: 'https://hook.us2.make.com/3jopr5jkwj25qkrqug0578729oxkv3mg',
+  scan:    'https://hook.us2.make.com/k2awg5uurhicm7s853g56tk03kj2u5dh',
+  dsign:   'https://hook.us2.make.com/k2awg5uurhicm7s853g56tk03kj2u5dh',
+  payqr:   'https://hook.us2.make.com/gnglp2bxjpvzpglfd1jgjsymnihtwoqg'
+};
+const SIGN_URL  = 'https://liff.line.me/' + LIFF_ID + '/sign.html?t=';   // QR 裡放的網址，只帶一次性 token
+
+/* ====== 共用 ====== */
+const S = { idToken:'', name:'', mode:'', list:[], cur:null, token:'', exp:0, timer:null, poll:null };
+const $ = id => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function plain(arr) { return (arr || []).map(x => x.plain_text || '').join(''); }
+function roll(p, k) { const r = p.properties[k] && p.properties[k].rollup; if (!r || !r.array) return ''; return r.array.map(x => x.title ? plain(x.title) : (x.url || plain(x.rich_text))).filter(Boolean).join('、'); }
+function sel(p, k) { const s = p.properties[k] && p.properties[k].select; return s ? s.name : ''; }
+function txt(p, k) { const v = p.properties[k]; if (!v) return ''; return v.title ? plain(v.title) : v.rich_text ? plain(v.rich_text) : (v.number != null ? v.number : ''); }
+function money(n) { return n || n === 0 ? 'NT$ ' + Number(n).toLocaleString() : '（未填）'; }
+function rows(obj) { return Object.entries(obj).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join(''); }
+function loading(on, t) { $('loading').classList.toggle('hide', !on); if (t) $('loadTxt').textContent = t; }
+function showErr(t) { const e = $('err'); e.textContent = t || ''; e.classList.toggle('hide', !t); }
+function show(id) { ['pList','pQr','pView','pPay','pDone'].forEach(x => $(x).classList.toggle('hide', x !== id)); showErr(''); }
+function bar(main, back) {
+  $('bar').classList.toggle('hide', !main && !back);
+  $('btnMain').classList.toggle('hide', !main); if (main) $('btnMain').textContent = main;
+  $('btnBack').classList.toggle('hide', !back); if (back) $('btnBack').textContent = back;
+}
+function done(icon, title, text, uid) {
+  stopTimers(); show('pDone'); bar(null, S.mode === 'staff' ? '回清單' : null);
+  $('doneIcon').textContent = icon; $('doneTitle').textContent = title; $('doneText').textContent = text || '';
+  $('doneUid').classList.toggle('hide', !uid); $('doneUid').textContent = uid || '';
+}
+function qrSvg(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
+
+async function api(action, data) {
+  const res = await fetch(HOOKS[action], {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(Object.assign({ action, idToken:S.idToken, displayName:S.name }, data || {}))
+  });
+  const t = await res.text();
+  let j = null; try { j = JSON.parse(t); } catch (e) {}
+  if (!res.ok) throw new Error((j && j.msg) || ('系統忙碌中（' + res.status + '），請稍後再試'));
+  if (!j) throw new Error('系統沒有回應，請稍後再試');
+  return j;
+}
+
+/* ====== 員工：已領牌清單 ====== */
+async function staffList() {
+  S.mode = 'staff'; $('hdr').classList.add('staff');
+  $('hdr').firstChild.textContent = '金旺昇 送車';
+  loading(true, '讀取待送車清單…');
+  const r = await api('staff');
+  loading(false);
+  if (!r.ok) {
+    if (r.notStaff) return done('🔒', '你還不是登記的員工', '請把下面這串 LINE userId 傳給管理者，貼到 Notion「員工」表的 LINE userId 欄位、狀態選「在職」，之後就能使用。', r.uid);
+    return done('⚠️', '無法讀取', r.msg);
+  }
+  $('hdrSub').textContent = '送車人員：' + (r.staff || S.name);
+  S.list = (r.list || []).map(p => ({
+    id: p.id, appNo: txt(p, '申請編號'), shop: roll(p, '車行名稱'), model: roll(p, '車款名稱'), color: roll(p, '車色名稱'),
+    owner: txt(p, '車主姓名'), plate: txt(p, '車牌號碼'), pay: sel(p, '買車方式'), amount: p.properties['金額'] ? p.properties['金額'].number : null
+  }));
+  renderList();
+}
+function renderList() {
+  stopTimers(); show('pList'); bar(null, null);
+  if (!S.list.length) { $('list').innerHTML = '<div class="card hint" style="text-align:center">目前沒有「已領牌」待送的車。<br>Notion 領牌申請的狀態改成「已領牌」就會出現在這裡。</div>'; return; }
+  $('list').innerHTML = S.list.map((c, i) => `
+    <div class="item" data-i="${i}">
+      <div class="t"><span>${esc(c.shop || '（未指定車行）')}</span><small>${esc(c.appNo)}</small></div>
+      <div class="s">${esc(c.model)}　${esc(c.color)}</div>
+      <div class="s">車主 ${esc(c.owner)}${c.plate ? '　車牌 ' + esc(c.plate) : ''}<span class="tag ${c.pay === '現金' ? 'cash' : ''}">${esc(c.pay || '未填')}</span></div>
+    </div>`).join('');
+  [...$('list').children].forEach(el => el.onclick = () => makeQr(S.list[+el.dataset.i]));
+}
+async function makeQr(c) {
+  S.cur = c; loading(true, '產生送車 QR…');
+  try {
+    const r = await api('dqr', { pageId: c.id });
+    if (!r.ok) throw new Error(r.msg || '無法產生 QR');
+    S.token = r.token; S.exp = Number(r.exp) * 1000;
+    show('pQr'); bar('重新產生 QR', '回清單');
+    $('qrTitle').textContent = '送車簽收 ' + (r.signNo || '');
+    $('qrInfo').innerHTML = rows({ '車行': c.shop, '車款': c.model, '車色': c.color, '車主': c.owner, '車牌': c.plate, '買車方式': c.pay });
+    $('qrBox').innerHTML = qrSvg(SIGN_URL + r.token);
+    startTimers();
+  } catch (e) { showErr(e.message); }
+  loading(false);
+}
+function stopTimers() { clearInterval(S.timer); clearInterval(S.poll); S.timer = S.poll = null; }
+function startTimers() {
+  stopTimers();
+  const tick = () => {
+    const left = Math.max(0, Math.round((S.exp - Date.now()) / 1000));
+    $('qrCount').textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+    $('qrCount').classList.toggle('low', left < 60);
+    if (!left) { stopTimers(); $('qrBox').style.opacity = .15; $('qrCount').textContent = '已過期，請重新產生'; }
+  };
+  tick(); S.timer = setInterval(tick, 1000);
+  S.poll = setInterval(async () => {
+    if (document.hidden) return;
+    try {
+      const r = await api('dstatus', { token: S.token });
+      if (r.used === true || r.used === 'true') {
+        S.list = S.list.filter(x => x !== S.cur);
+        done('✅', '車行已簽收', (S.cur.shop || '') + '　' + (S.cur.appNo || '') + (r.signer ? '\n簽收人：' + r.signer : '') + '\n確認卡已傳給車行。');
+      }
+    } catch (e) {}
+  }, 5000);
+}
+
+/* ====== 掃到 QR：依 token 種類顯示 ====== */
+async function scan(token) {
+  S.token = token; loading(true, '讀取簽收單…');
+  const r = await api('scan', { token });
+  loading(false);
+  if (!r.ok) return done(r.kind === 'P' ? 'ℹ️' : '⚠️', r.title || '無法簽收', r.msg || '');
+  show('pView'); bar('確認簽收', null);
+  if (r.photo) { $('vPhoto').src = r.photo; $('vPhoto').classList.remove('hide'); }
+  $('vTitle').textContent = '送車簽收 ' + (r.signNo || '');
+  $('vInfo').innerHTML = rows({ '車行': r.shop, '申請編號': r.appNo, '車款': r.model, '車色': r.color, '車主': r.owner, '車牌': r.plate, '送車人員': r.staff });
+  $('btnMain').onclick = async () => {
+    $('btnMain').disabled = true; loading(true, '簽收中…');
+    try {
+      const s = await api('dsign', { token });
+      if (!s.ok) throw new Error(s.msg || '簽收失敗');
+      done('✅', '簽收完成', (r.appNo || '') + '\n確認卡已傳到您的 LINE' + (s.cash ? '，卡片附有這台車的收款 QR。' : '。'));
+    } catch (e) { showErr(e.message); $('btnMain').disabled = false; }
+    loading(false);
+  };
+}
+
+/* ====== 車行：叫出收款 QR ====== */
+async function payQr(pid) {
+  loading(true, '讀取收款 QR…');
+  const r = await api('payqr', { pageId: pid });
+  loading(false);
+  if (!r.ok) return done('⚠️', '無法顯示收款 QR', r.msg || '');
+  if (r.used === true || r.used === 'true') return done('✅', '這台車已收款', r.appNo || '');
+  show('pPay'); bar(null, null);
+  $('pInfo').innerHTML = rows({ '申請編號': r.appNo, '車款': r.model, '車主': r.owner, '車牌': r.plate, '應收金額': money(r.amount) });
+  $('pBox').innerHTML = qrSvg(SIGN_URL + r.token);
+}
+
+/* ====== 按鈕 ====== */
+$('btnBack').onclick = () => { if (S.mode === 'staff') renderList(); };
+function bindStaffMain() { $('btnMain').onclick = () => S.cur && makeQr(S.cur); }
+
+/* ====== 啟動 ====== */
+(async function init() {
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    S.idToken = liff.getIDToken();
+    S.name = (liff.getDecodedIDToken() || {}).name || '';
+    const t = qs.get('t'), act = qs.get('act');
+    if (t) await scan(t);
+    else if (act === 'payqr' && qs.get('pid')) await payQr(qs.get('pid'));
+    else { bindStaffMain(); await staffList(); }
+  } catch (e) {
+    done('⚠️', '無法開啟', (e && e.message) || '請從 LINE 重新開啟');
+  }
+  loading(false);
+})();
+</script>
+</body>
+</html>

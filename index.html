@@ -394,6 +394,7 @@ async function handleAct(act, pid) {
 (async function init() {
   try {
     await liff.init({ liffId: LIFF_ID });
+    if ((qs.get('liff.state') || '').startsWith('/')) return;   // 例如 /sign.html：LIFF 會轉址到那一頁
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
     S.idToken = liff.getIDToken();
     const prof = liff.getDecodedIDToken() || {};
